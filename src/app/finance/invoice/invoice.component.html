@@ -1,0 +1,227 @@
+<div class="invoice-container">
+  <!-- ── Top Actions ── -->
+  <div class="table-actions invoice-top-actions">
+    <div class="action-group">
+      <button
+        id="btn-preview-selected"
+        type="button"
+        class="page-button primary-action"
+        (click)="previewSelected()"
+        [disabled]="!hasSelection || isLoadingPdf"
+      >
+        <span class="btn-icon">👁</span> Preview &amp; Download
+      </button>
+      <button
+        id="btn-clear-selection"
+        type="button"
+        class="page-button"
+        (click)="clearSelection()"
+        [disabled]="!hasSelection"
+      >
+        Clear
+      </button>
+      <div class="selection-badge" *ngIf="hasSelection">
+        {{ selectedCount }} selected
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Filters ── -->
+  <div class="table-actions">
+    <div class="entries-selector">
+      <label>
+        Show
+        <select id="page-size-select" [(ngModel)]="pageSize" (ngModelChange)="applyFilters()">
+          <option *ngFor="let size of pageSizeOptions" [value]="size">{{ size }}</option>
+        </select>
+        entries
+      </label>
+    </div>
+
+    <div class="date-filter-group">
+      <label class="filter-label">
+        <span>From</span>
+        <input id="date-from" class="search-input" type="date" [(ngModel)]="dateRange.start" (ngModelChange)="applyFilters()" />
+      </label>
+      <label class="filter-label">
+        <span>To</span>
+        <input id="date-to" class="search-input" type="date" [(ngModel)]="dateRange.end" (ngModelChange)="applyFilters()" />
+      </label>
+      <button id="btn-clear-dates" type="button" class="page-button" (click)="clearDateRange()">Clear Dates</button>
+    </div>
+
+    <div class="search-bar" style="margin-bottom: 0;">
+      <input
+        id="invoice-search"
+        type="text"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="applyFilters()"
+        placeholder="Search invoice..."
+        class="search-input"
+      />
+    </div>
+  </div>
+
+  <!-- ── Table ── -->
+  <div class="table-container">
+    <table class="data-table" *ngIf="filteredInvoices.length > 0">
+      <thead>
+        <tr>
+          <th class="checkbox-cell">
+            <input id="chk-select-all" type="checkbox" [checked]="selectAll" (change)="toggleSelectAll()" />
+          </th>
+          <th>Doc No</th>
+          <th>Bill Date</th>
+          <th>Amount</th>
+          <th>Currency</th>
+          <th>Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          *ngFor="let invoice of getPagedInvoices()"
+          [class.selected-row]="selectedInvoiceMap[invoice.invoiceNo]"
+          (click)="toggleSelection(invoice)"
+          style="cursor: pointer;"
+        >
+          <td class="checkbox-cell">
+            <input
+              type="checkbox"
+              [checked]="selectedInvoiceMap[invoice.invoiceNo]"
+              (change)="toggleSelection(invoice)"
+              (click)="$event.stopPropagation()"
+            />
+          </td>
+          <td class="invoice-no-cell">{{ invoice.invoiceNo }}</td>
+          <td>{{ invoice.billDate }}</td>
+          <td class="amount-cell">{{ invoice.amount }}</td>
+          <td>{{ invoice.currency }}</td>
+          <td>
+            <span class="badge">{{ invoice.billType }}</span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="pagination-footer" *ngIf="filteredInvoices.length > 0">
+      <span>{{ getRangeLabel() }}</span>
+      <div class="pagination-actions">
+        <button id="btn-prev-page" type="button" class="page-button" (click)="changePage(-1)" [disabled]="pageIndex === 0">
+          Previous
+        </button>
+        <button
+          id="btn-next-page"
+          type="button"
+          class="page-button"
+          (click)="changePage(1)"
+          [disabled]="pageIndex >= Math.ceil((filteredInvoices.length || 0) / (pageSize || 1)) - 1"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+
+    <div class="no-data" *ngIf="filteredInvoices.length === 0">
+      No invoice data available
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     PDF Preview Modal
+═══════════════════════════════════════════════════════════════ -->
+<div id="pdf-modal" class="pdf-modal" *ngIf="previewOpen" role="dialog" aria-modal="true">
+  <div class="pdf-backdrop" (click)="closePreviewModal()"></div>
+
+  <div class="pdf-dialog">
+
+    <!-- Modal Header -->
+    <header class="modal-header">
+      <div class="modal-title-group">
+        <span class="modal-icon">📄</span>
+        <div>
+          <h3 class="modal-title">{{ previewTitle }}</h3>
+          <p class="modal-subtitle" *ngIf="selectedCount > 1">{{ selectedCount }} invoices selected</p>
+        </div>
+      </div>
+      <button id="btn-modal-close" type="button" class="modal-close-btn" (click)="closePreviewModal()" title="Close">✕</button>
+    </header>
+
+    <!-- Modal Body -->
+    <div class="modal-body">
+
+      <!-- Loading state -->
+      <div class="loading-overlay" *ngIf="isLoadingPdf">
+        <div class="loading-spinner"></div>
+        <span>Fetching invoice PDF(s) from SAP…</span>
+      </div>
+
+      <ng-container *ngIf="!isLoadingPdf">
+        <div class="preview-list" *ngIf="previewDocuments.length > 0; else previewEmpty">
+          <div *ngFor="let doc of previewDocuments; let i = index" class="preview-item">
+
+            <!-- Per-document header -->
+            <div class="doc-header">
+              <h4 class="doc-title">Invoice {{ doc.invoiceNo }}</h4>
+              <button
+                *ngIf="doc.base64"
+                type="button"
+                class="action-button primary download-btn"
+                (click)="downloadPdf(doc.base64, doc.invoiceNo)"
+                [id]="'btn-download-' + doc.invoiceNo"
+              >
+                ⬇ Download PDF
+              </button>
+            </div>
+
+            <!-- Error state -->
+            <div class="error-banner" *ngIf="doc.error">
+              <span class="error-icon">⚠</span>
+              {{ doc.error }}
+            </div>
+
+            <!-- PDF Viewer — uses sanitized blob URL in <object> with <iframe> fallback -->
+            <div class="pdf-viewer-wrapper" *ngIf="!doc.error && doc.safeUrl">
+              <!-- Primary: <object> renders natively in Chrome/Edge/Firefox -->
+              <object
+                [attr.data]="doc.safeUrl"
+                type="application/pdf"
+                class="pdf-object"
+              >
+                <!-- Fallback: iframe for Safari / other browsers -->
+                <iframe
+                  [src]="doc.safeUrl"
+                  class="pdf-iframe"
+                  sandbox="allow-same-origin allow-scripts"
+                  title="Invoice {{ doc.invoiceNo }}"
+                >
+                  <p class="pdf-fallback-msg">
+                    Your browser cannot display PDFs inline.
+                    <button type="button" class="action-button primary" (click)="downloadPdf(doc.base64, doc.invoiceNo)">
+                      Download PDF
+                    </button>
+                  </p>
+                </iframe>
+              </object>
+            </div>
+
+          </div>
+        </div>
+
+        <ng-template #previewEmpty>
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <p>No preview documents available.</p>
+          </div>
+        </ng-template>
+      </ng-container>
+    </div>
+
+    <!-- Modal Footer -->
+    <footer class="modal-footer">
+      <button id="btn-modal-close-footer" type="button" class="action-button ghost" (click)="closePreviewModal()">
+        Close
+      </button>
+    </footer>
+  </div>
+</div>

@@ -1,0 +1,9 @@
+/* Global component container styles are managed in src/styles.css */
+:host {
+  display: block;
+}
+
+.app-shell {
+  min-height: 100vh;
+  position: relative;
+}

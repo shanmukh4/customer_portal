@@ -1,0 +1,32 @@
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --primary-red: #9d0102;
+  --primary-orange: #ff3f00;
+  --primary-grey: #c0c0c0;
+  --primary-dark-grey: #606062;
+  --surface: #f7f7f7;
+  --surface-alt: #e8e8e8;
+  --text: #1f1f1f;
+  --text-muted: #5a5a5a;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background: #ffffff;
+  color: var(--text);
+}
+
+body.dark-mode {
+  background: #121212;
+  color: #f5f5f5;
+}
+
+app-root {
+  display: block;
+  min-height: 100vh;
+}

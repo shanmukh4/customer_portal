@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.angular/
+.out-tsc/
+.env
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+.idea/
+.vscode/
+coverage/
+iloveimg-background-removed/
+utputFormat

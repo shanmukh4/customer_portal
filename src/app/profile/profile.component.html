@@ -1,0 +1,98 @@
+<div class="profile-shell" [ngClass]="{ 'dark-mode': themeService.isDarkMode }">
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <div class="loading-overlay" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Loading profile data...</p>
+    </div>
+    <!-- Header -->
+    <div class="main-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h1>Customer Profile</h1>
+          <p>Account information and settings</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    <div class="error-alert" *ngIf="errorMessage && !loading">
+      <span class="error-title">Error</span>
+      <p>{{ errorMessage }}</p>
+      <button class="retry-button" (click)="retry()">Retry</button>
+    </div>
+
+    <!-- Profile Content -->
+    <div class="profile-content" *ngIf="!loading && !errorMessage && profileData">
+      <!-- Basic Info Card -->
+      <div class="profile-card">
+        <h3 class="card-title">Basic Information</h3>
+        <div class="card-grid">
+          <div class="field-group">
+            <label class="field-label">Customer ID</label>
+            <span class="field-value">{{ profileData.customerId || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Name</label>
+            <span class="field-value">{{ profileData.name || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Account Group</label>
+            <span class="field-value">{{ profileData.accountGroup || 'NIL' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Address Details Card -->
+      <div class="profile-card">
+        <h3 class="card-title">Address Details</h3>
+        <div class="card-grid">
+          <div class="field-group">
+            <label class="field-label">Street</label>
+            <span class="field-value">{{ profileData.street || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">City</label>
+            <span class="field-value">{{ profileData.city || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Region</label>
+            <span class="field-value">{{ profileData.region || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Country</label>
+            <span class="field-value">{{ profileData.country || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Postal Code</label>
+            <span class="field-value">{{ profileData.postalCode || 'NIL' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact & System Info Card -->
+      <div class="profile-card">
+        <h3 class="card-title">Contact & System Info</h3>
+        <div class="card-grid">
+          <div class="field-group">
+            <label class="field-label">Phone</label>
+            <span class="field-value">{{ profileData.phone || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Created On</label>
+            <span class="field-value">{{ profileData.createdOn || 'NIL' }}</span>
+          </div>
+          <div class="field-group">
+            <label class="field-label">Created By</label>
+            <span class="field-value">{{ profileData.createdBy || 'NIL' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div class="empty-state" *ngIf="!loading && !errorMessage && !profileData">
+      <p>No profile data available.</p>
+    </div>
+  </main>
+</div>

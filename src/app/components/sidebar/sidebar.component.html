@@ -1,0 +1,27 @@
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <img
+      class="sidebar-logo"
+      [src]="themeService.isDarkMode ? 'assets/3.png' : 'assets/1.png'"
+      alt="KaarTech logo"
+    />
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item" [class.active]="activePage === 'dashboard'" routerLink="/dashboard">
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-item" [class.active]="activePage === 'finance'" routerLink="/finance">
+      <span>Finance</span>
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="theme-toggle" (click)="themeService.toggleTheme()" title="Toggle Theme">
+      <span class="button-icon">🌗</span>
+      <span class="button-text">Theme</span>
+    </button>
+    <button class="logout-button" (click)="logout()" title="Logout">
+      <span class="button-icon">⏻</span>
+      <span class="button-text">Logout</span>
+    </button>
+  </div>
+</aside>

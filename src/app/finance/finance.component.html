@@ -1,0 +1,290 @@
+<div class="finance-shell" [ngClass]="{ 'dark-mode': themeService.isDarkMode }">
+  <!-- Main Content Area -->
+  <main class="main-content">
+    <div class="loading-overlay" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Loading finance data...</p>
+    </div>
+    <!-- Header -->
+    <div class="main-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h1>Financial Overview</h1>
+          <p>Customer ID: {{ customerId }}</p>
+        </div>
+        <div class="header-right">
+          <button class="analytics-toggle-button" (click)="toggleAnalytics()" type="button" title="Toggle Analytics">
+            <span>{{ showAnalytics ? '📊 Hide Analytics' : '📊 Show Analytics' }}</span>
+          </button>
+          <button class="profile-button" routerLink="/profile" title="View Profile">
+            <span class="profile-icon">👤</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Error Alert -->
+    <div class="error-alert" *ngIf="errorMessage && !loading">
+      <span class="error-title">Error</span>
+      <p>{{ errorMessage }}</p>
+      <button class="retry-button" (click)="retry()">Retry</button>
+    </div>
+
+    <!-- Content Sections -->
+    <div class="accordion-container" *ngIf="!loading && !errorMessage">
+    <!-- Invoice Details Section -->
+    <div class="accordion-item" [class.expanded]="isSectionActive('invoice')">
+      <button
+        class="accordion-header"
+        (click)="toggleSection('invoice')"
+        [disabled]="loading"
+      >
+        <span class="header-icon">📋</span>
+        <span class="header-title">Invoice Details</span>
+        <span class="header-count">{{ invoiceData.length }}</span>
+        <span class="header-toggle">{{ isSectionActive('invoice') ? '▼' : '▶' }}</span>
+      </button>
+
+      <div class="accordion-body" *ngIf="isSectionActive('invoice')">
+        <app-invoice [invoices]="invoiceData" [customerId]="customerId"></app-invoice>
+      </div>
+    </div>
+
+    <!-- Payments & Aging Section -->
+    <div class="accordion-item" [class.expanded]="isSectionActive('aging')">
+      <button
+        class="accordion-header"
+        (click)="toggleSection('aging')"
+        [disabled]="loading"
+      >
+        <span class="header-icon">📅</span>
+        <span class="header-title">Payments & Aging</span>
+        <span class="header-count">{{ agingData.length }}</span>
+        <span class="header-toggle">{{ isSectionActive('aging') ? '▼' : '▶' }}</span>
+      </button>
+
+      <div class="accordion-body" *ngIf="isSectionActive('aging')">
+        <div class="table-actions">
+          <div class="entries-selector">
+            <label>
+              Show
+              <select [(ngModel)]="agingPageSize" (ngModelChange)="onPageSizeChange('aging', $event)">
+                <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+              </select>
+              entries
+            </label>
+          </div>
+          <div class="search-bar">
+            <input
+              type="text"
+              placeholder="Search aging..."
+              [(ngModel)]="agingSearch"
+              (ngModelChange)="onAgingSearchChange()"
+              class="search-input"
+            />
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" *ngIf="filteredAgingData.length > 0">
+            <thead>
+              <tr>
+                <th>Doc No</th>
+                <th>Amount</th>
+                <th>Due Date</th>
+                <th>Bill Date</th>
+                <th>Aging</th>
+                <th>Period</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                *ngFor="let aging of getPagedItems(filteredAgingData, agingPageIndex, agingPageSize)"
+                [class.overdue]="isOverdue(aging.daysOverdue)"
+              >
+                <td>{{ aging.docNo }}</td>
+                <td>{{ aging.amount }}</td>
+                <td>{{ aging.dueDate }}</td>
+                <td>{{ aging.billDate }}</td>
+                <td [class.overdue-text]="isOverdue(aging.daysOverdue)">
+                  {{ aging.daysOverdue }}
+                </td>
+                <td>{{ aging.agingBucket || 'Current' }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="pagination-footer">
+            <span>{{ getRangeLabel(filteredAgingData, agingPageIndex, agingPageSize) }}</span>
+            <div class="pagination-actions">
+              <button type="button" class="page-button" (click)="changePage('aging', -1)" [disabled]="agingPageIndex === 0">
+                Previous
+              </button>
+              <button type="button" class="page-button" (click)="changePage('aging', 1)" [disabled]="agingPageIndex >= getPageCount(filteredAgingData, agingPageSize) - 1">
+                Next
+              </button>
+            </div>
+          </div>
+          <div class="no-data" *ngIf="filteredAgingData.length === 0">
+            No aging data available
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Credit / Debit Memo Section -->
+    <div class="accordion-item" [class.expanded]="isSectionActive('memo')">
+      <button
+        class="accordion-header"
+        (click)="toggleSection('memo')"
+        [disabled]="loading"
+      >
+        <span class="header-icon">📝</span>
+        <span class="header-title">Credit / Debit Memo</span>
+        <span class="header-count">{{ memoData.length }}</span>
+        <span class="header-toggle">{{ isSectionActive('memo') ? '▼' : '▶' }}</span>
+      </button>
+
+      <div class="accordion-body" *ngIf="isSectionActive('memo')">
+        <div class="table-actions">
+          <div class="entries-selector">
+            <label>
+              Show
+              <select [(ngModel)]="memoPageSize" (ngModelChange)="onPageSizeChange('memo', $event)">
+                <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+              </select>
+              entries
+            </label>
+          </div>
+          <div class="search-bar">
+            <input
+              type="text"
+              placeholder="Search memos..."
+              [(ngModel)]="memoSearch"
+              (ngModelChange)="onMemoSearchChange()"
+              class="search-input"
+            />
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="data-table" *ngIf="filteredMemoData.length > 0">
+            <thead>
+              <tr>
+                <th>Doc No</th>
+                <th>Bill Date</th>
+                <th>Amount</th>
+                <th>Currency</th>
+                <th>Doc Type</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let memo of getPagedItems(filteredMemoData, memoPageIndex, memoPageSize)">
+                <td>{{ memo.docNo }}</td>
+                <td>{{ memo.billDate }}</td>
+                <td>{{ memo.amount }}</td>
+                <td>{{ memo.currency }}</td>
+                <td>{{ getMemoTypeLabel(memo.docType) }}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="pagination-footer">
+            <span>{{ getRangeLabel(filteredMemoData, memoPageIndex, memoPageSize) }}</span>
+            <div class="pagination-actions">
+              <button type="button" class="page-button" (click)="changePage('memo', -1)" [disabled]="memoPageIndex === 0">
+                Previous
+              </button>
+              <button type="button" class="page-button" (click)="changePage('memo', 1)" [disabled]="memoPageIndex >= getPageCount(filteredMemoData, memoPageSize) - 1">
+                Next
+              </button>
+            </div>
+          </div>
+          <div class="no-data" *ngIf="filteredMemoData.length === 0">
+            No memos available
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overall Sales Section -->
+    <div class="accordion-item" [class.expanded]="isSectionActive('sales')">
+      <button
+        class="accordion-header"
+        (click)="toggleSection('sales')"
+        [disabled]="loading"
+      >
+        <span class="header-icon">💰</span>
+        <span class="header-title">Overall Sales</span>
+        <span class="header-toggle">{{ isSectionActive('sales') ? '▼' : '▶' }}</span>
+      </button>
+
+      <div class="accordion-body" *ngIf="isSectionActive('sales')">
+        <div class="sales-card">
+          <div class="sales-label">Total Sales</div>
+          <div class="sales-value">₹ {{ totalSales }}</div>
+          <div class="sales-info">Year-to-date sales summary</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Analytics Section -->
+  <div *ngIf="showAnalytics" class="analytics-container">
+    <!-- Date Range Controls -->
+    <div class="analytics-header">
+      <div class="date-filter-row">
+        <div class="date-card">
+          <label>Start Date:</label>
+          <input type="date" [(ngModel)]="analyticsDateRange.start" (change)="onAnalyticsDateChange()">
+        </div>
+        <div class="date-card">
+          <label>End Date:</label>
+          <input type="date" [(ngModel)]="analyticsDateRange.end" (change)="onAnalyticsDateChange()">
+        </div>
+        <button type="button" class="clear-date-btn" (click)="clearAnalyticsDateRange()">Clear Dates</button>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+        <h3>Invoice Amounts by Type</h3>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="invoiceBarData"
+            [options]="chartOptions"
+            [type]="'bar'"
+          ></canvas>
+        </div>
+      </div>
+      <div class="chart-card">
+          <h3>Memo Amounts by Type</h3>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="memoBarData"
+            [options]="chartOptions"
+            [type]="'bar'"
+          ></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-row">
+      <div class="chart-card">
+      
+        <h3>Invoice Count by Date</h3>
+        <div class="chart-container">
+          <canvas baseChart
+            [data]="invoiceLineData"
+            [options]="chartOptions"
+            [type]="'line'"
+          ></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state" *ngIf="!loading && !errorMessage && invoiceData.length === 0 && agingData.length === 0 && memoData.length === 0">
+    <p>No financial data available.</p>
+  </div>
+  </main>
+</div>

@@ -1,0 +1,10 @@
+<div class="app-shell">
+  <app-sidebar
+    *ngIf="showSidebar"
+    [pageTitle]="sidebarTitle"
+    [pageDescription]="sidebarDescription"
+    [activePage]="activePage">
+  </app-sidebar>
+
+  <router-outlet></router-outlet>
+</div>

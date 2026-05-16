@@ -1,0 +1,8 @@
+<svg width="320" height="100" viewBox="0 0 320 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="320" height="100" rx="20" fill="#FFFFFF"/>
+  <path d="M75 27C94.7475 27 111 43.2525 111 63C111 82.7475 94.7475 99 75 99C55.2525 99 39 82.7475 39 63C39 43.2525 55.2525 27 75 27Z" fill="#9D0102"/>
+  <path d="M40 60C40 43.4315 53.4315 30 70 30H110" stroke="#FF3F00" stroke-width="6" stroke-linecap="round"/>
+  <path d="M48 44C48 35.1634 55.1634 28 64 28H112" stroke="#C0C0C0" stroke-width="4" stroke-linecap="round"/>
+  <text x="130" y="42" fill="#606062" font-family="Inter, sans-serif" font-size="28" font-weight="700">KaarTech</text>
+  <text x="130" y="64" fill="#606062" font-family="Inter, sans-serif" font-size="12">in Pursuit of Excellence</text>
+</svg>

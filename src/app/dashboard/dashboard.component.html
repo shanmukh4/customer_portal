@@ -1,0 +1,309 @@
+<div class="dashboard-shell" [ngClass]="{ 'dark-mode': themeService.isDarkMode }">
+  <main class="main-content">
+    <div class="loading-overlay" *ngIf="loading">
+      <div class="spinner"></div>
+      <p>Loading dashboard data...</p>
+    </div>
+
+    <div class="main-header">
+      <div class="header-content">
+        <div class="header-left">
+          <h1>Customer Dashboard</h1>
+          <p>Customer ID: {{ customerId }}</p>
+        </div>
+        <div class="header-right">
+          <button class="analytics-toggle-button" (click)="toggleAnalytics()" type="button" title="Toggle Analytics">
+            <span>{{ showAnalytics ? '📊 Hide Analytics' : '📊 Show Analytics' }}</span>
+          </button>
+          <button class="profile-button" routerLink="/profile" title="View Profile">
+            <span class="profile-icon">👤</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="error-alert" *ngIf="errorMessage && !loading">
+      <span class="error-title">Error</span>
+      <p>{{ errorMessage }}</p>
+      <button class="retry-button" (click)="retry()">Retry</button>
+    </div>
+
+    <div class="accordion-container" *ngIf="!loading && !errorMessage">
+      <div class="accordion-item" [class.expanded]="isSectionActive('sales')">
+        <button class="accordion-header" (click)="toggleSection('sales')" [disabled]="loading">
+          <span class="header-title">Sales Orders</span>
+          <span class="header-count">{{ salesData.length }}</span>
+          <span class="header-toggle">{{ isSectionActive('sales') ? '▼' : '▶' }}</span>
+        </button>
+
+        <div class="accordion-body" *ngIf="isSectionActive('sales')">
+          <!-- Search -->
+          <div class="section-filters">
+            <div class="filter-group">
+              <label>Search orders</label>
+              <div class="search-container">
+                <input
+                  type="text"
+                  [(ngModel)]="salesSearch"
+                  (input)="onSalesSearchChange()"
+                  placeholder="Search by document, date, currency, status"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div *ngIf="filteredSalesData.length === 0" class="no-data">
+            <p>No sales orders found.</p>
+          </div>
+
+          <div *ngIf="filteredSalesData.length > 0" class="table-wrapper">
+            <div class="table-actions">
+              <div class="entries-selector">
+                <label>
+                  Show
+                  <select [(ngModel)]="salesPageSize" (ngModelChange)="onPageSizeChange('sales', $event)">
+                    <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+                  </select>
+                  entries
+                </label>
+              </div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Created Date</th>
+                  <th>Amount</th>
+                  <th>Currency</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of getPagedItems(filteredSalesData, salesPageIndex, salesPageSize)">
+                  <td>{{ item.salesDoc }}</td>
+                  <td>{{ item.createdDate }}</td>
+                  <td>{{ item.netValue }}</td>
+                  <td>{{ item.currency }}</td>
+                  <td>
+                    <span class="status-badge" [ngClass]="getSalesStatusClass(item.status)">
+                      {{ getSalesStatusLabel(item.status) }}
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer">
+              <span>{{ getRangeLabel(filteredSalesData, salesPageIndex, salesPageSize) }}</span>
+              <div class="pagination-actions">
+                <button type="button" class="page-button" (click)="changePage('sales', -1)" [disabled]="salesPageIndex === 0">Previous</button>
+                <button type="button" class="page-button" (click)="changePage('sales', 1)" [disabled]="salesPageIndex >= getPageCount(filteredSalesData, salesPageSize) - 1">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="accordion-item" [class.expanded]="isSectionActive('delivery')">
+        <button class="accordion-header" (click)="toggleSection('delivery')" [disabled]="loading">
+          <span class="header-title">Deliveries</span>
+          <span class="header-count">{{ deliveryData.length }}</span>
+          <span class="header-toggle">{{ isSectionActive('delivery') ? '▼' : '▶' }}</span>
+        </button>
+
+        <div class="accordion-body" *ngIf="isSectionActive('delivery')">
+          <!-- Search -->
+          <div class="section-filters">
+            <div class="filter-group">
+              <label>Search deliveries</label>
+              <div class="search-container">
+                <input
+                  type="text"
+                  [(ngModel)]="deliverySearch"
+                  (input)="onDeliverySearchChange()"
+                  placeholder="Search by document, GI date, type"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div *ngIf="filteredDeliveryData.length === 0" class="no-data">
+            <p>No deliveries found.</p>
+          </div>
+
+          <div *ngIf="filteredDeliveryData.length > 0" class="table-wrapper">
+            <div class="table-actions">
+              <div class="entries-selector">
+                <label>
+                  Show
+                  <select [(ngModel)]="deliveryPageSize" (ngModelChange)="onPageSizeChange('delivery', $event)">
+                    <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+                  </select>
+                  entries
+                </label>
+              </div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>GI Date</th>
+                  <th>Delivery Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of getPagedItems(filteredDeliveryData, deliveryPageIndex, deliveryPageSize)">
+                  <td>{{ item.deliveryDoc }}</td>
+                  <td>{{ item.giDate }}</td>
+                  <td>{{ item.deliveryType }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer">
+              <span>{{ getRangeLabel(filteredDeliveryData, deliveryPageIndex, deliveryPageSize) }}</span>
+              <div class="pagination-actions">
+                <button type="button" class="page-button" (click)="changePage('delivery', -1)" [disabled]="deliveryPageIndex === 0">Previous</button>
+                <button type="button" class="page-button" (click)="changePage('delivery', 1)" [disabled]="deliveryPageIndex >= getPageCount(filteredDeliveryData, deliveryPageSize) - 1">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="accordion-item" [class.expanded]="isSectionActive('inquiry')">
+        <button class="accordion-header" (click)="toggleSection('inquiry')" [disabled]="loading">
+          <span class="header-title">Inquiries</span>
+          <span class="header-count">{{ inquiryData.length }}</span>
+          <span class="header-toggle">{{ isSectionActive('inquiry') ? '▼' : '▶' }}</span>
+        </button>
+
+        <div class="accordion-body" *ngIf="isSectionActive('inquiry')">
+          <!-- Search -->
+          <div class="section-filters">
+            <div class="filter-group">
+              <label>Search inquiries</label>
+              <div class="search-container">
+                <input
+                  type="text"
+                  [(ngModel)]="inquirySearch"
+                  (input)="onInquirySearchChange()"
+                  placeholder="Search by document, date, doc type"
+                />
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Table -->
+          <div *ngIf="filteredInquiryData.length === 0" class="no-data">
+            <p>No inquiries found.</p>
+          </div>
+
+          <div *ngIf="filteredInquiryData.length > 0" class="table-wrapper">
+            <div class="table-actions">
+              <div class="entries-selector">
+                <label>
+                  Show
+                  <select [(ngModel)]="inquiryPageSize" (ngModelChange)="onPageSizeChange('inquiry', $event)">
+                    <option *ngFor="let size of pageSizes" [value]="size">{{ size }}</option>
+                  </select>
+                  entries
+                </label>
+              </div>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Document</th>
+                  <th>Created Date</th>
+                  <th>Document Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let item of getPagedItems(filteredInquiryData, inquiryPageIndex, inquiryPageSize)">
+                  <td>{{ item.inquiryDoc }}</td>
+                  <td>{{ item.createdDate }}</td>
+                  <td>{{ item.docType }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="pagination-footer">
+              <span>{{ getRangeLabel(filteredInquiryData, inquiryPageIndex, inquiryPageSize) }}</span>
+              <div class="pagination-actions">
+                <button type="button" class="page-button" (click)="changePage('inquiry', -1)" [disabled]="inquiryPageIndex === 0">Previous</button>
+                <button type="button" class="page-button" (click)="changePage('inquiry', 1)" [disabled]="inquiryPageIndex >= getPageCount(filteredInquiryData, inquiryPageSize) - 1">Next</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Global Analytics Section -->
+    <div *ngIf="showAnalytics" class="analytics-container">
+      <!-- Date Range Controls -->
+      <div class="analytics-header">
+        <div class="date-filter-row">
+          <div class="date-card">
+            <label>Start Date:</label>
+            <input type="date" [(ngModel)]="analyticsDateRange.start" (change)="onAnalyticsDateChange()">
+          </div>
+          <div class="date-card">
+            <label>End Date:</label>
+            <input type="date" [(ngModel)]="analyticsDateRange.end" (change)="onAnalyticsDateChange()">
+          </div>
+          <button type="button" class="clear-date-btn" (click)="clearAnalyticsDateRange()">Clear Dates</button>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Orders Overview</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="salesOrdersLineData"
+              [options]="chartOptions"
+              [type]="lineChartType"
+            ></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Delivery Overview</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="deliveryBarData"
+              [options]="chartOptions"
+              [type]="barChartType"
+            ></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="chart-row">
+        <div class="chart-card">
+          <h3>Revenue Status</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="salesRevenuePieData"
+              [options]="chartOptions"
+              [type]="pieChartType"
+            ></canvas>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h3>Delivery Type Distribution</h3>
+          <div class="chart-container">
+            <canvas baseChart
+              [data]="deliveryTypePieData"
+              [options]="chartOptions"
+              [type]="pieChartType"
+            ></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
